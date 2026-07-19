@@ -324,6 +324,37 @@ test('LIVE: stream with no Accept still streams (server picks carrier)', { skip:
   assert.ok(text.includes('roaming:update'), 'body should contain streamed events');
 });
 
+test('LIVE: duration=0 means "server chooses" — streams and echoes a non-zero duration', { skip: !live }, async () => {
+  // duration=0 is the client default and, per the draft, means "no preference,
+  // the server decides". The server must pick a real window (not 0): it should
+  // stream at least one notification and echo back a non-zero Events duration.
+  const { req, response } = await send('roaming-status', {
+    phoneNumber: '+34600000001', duration: 0, carrierFormat: 'application/x-ndjson',
+  });
+  assert.equal(req.headers.Events, 'duration=0', 'client sends the no-preference value');
+  assert.equal(response.ok, true);
+  const echoed = response.headers.get('events');
+  assert.match(echoed, /^duration=\d+$/, 'server echoes an Events duration');
+  const seconds = Number(echoed.match(/duration=(\d+)/)[1]);
+  assert.ok(seconds > 0, `server must not return duration=0 (got "${echoed}")`);
+  const records = await collect(response);
+  assert.ok(records.length >= 1, 'server-chosen duration should still stream events');
+});
+
+test('LIVE: long-poll duration=0 does not echo duration=0', { skip: !live }, async () => {
+  // Same rule for the single-notification path: the server picks its own window
+  // and must not echo the client's no-preference duration=0 straight back.
+  const { req, response } = await send('sim-swap-check', {
+    phoneNumber: '+34600000001', mode: 'long-poll', duration: 0,
+  });
+  assert.equal(req.headers.Events, 'duration=0');
+  assert.equal(response.ok, true);
+  const echoed = response.headers.get('events');
+  assert.match(echoed, /^duration=\d+$/);
+  assert.ok(Number(echoed.match(/duration=(\d+)/)[1]) > 0,
+    `server must not return duration=0 (got "${echoed}")`);
+});
+
 test('LIVE: stream with explicit json-seq carrier parses records', { skip: !live }, async () => {
   const { response } = await send('roaming-status', {
     phoneNumber: '+447661113308', duration: 3, carrierFormat: 'application/json-seq',
