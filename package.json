@@ -1,0 +1,30 @@
+{
+  "name": "CAMARA-events-query-client",
+  "version": "1.0.0",
+  "description": "Node.js test client and CLI for the CAMARA Sandbox Events Query implementation",
+  "keywords": [
+    "http",
+    "events-query",
+    "streaming",
+    "long-polling",
+    "CAMARA"
+  ],
+  "author": "Rahul Gupta",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/CxRes/CAMARA-events-query-client"
+  },
+  "type": "module",
+  "main": "src/events-query.js",
+  "bin": {
+    "camara-query": "bin/cli.js"
+  },
+  "scripts": {
+    "start": "node bin/cli.js",
+    "test": "node --test \"src/**/*.test.js\""
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
